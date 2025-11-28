@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ai Dub Localhost</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #11998e, #38ef7d);
+    color: #fff;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 { margin-bottom: 20px; }
+  video { width: 100%; max-width: 500px; border-radius: 15px; margin: 10px 0; }
+  button, select { padding: 10px 20px; margin: 10px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; }
+  button:hover { background: #fff; color: #38ef7d; }
+</style>
+</head>
+<body>
+
+<h1>Ai Dub Localhost</h1>
+
+<input type="file" id="videoInput" accept="video/*"><br>
+<video id="videoPlayer" controls></video><br>
+
+<select id="voiceSelect"></select><br>
+<button id="batonBtn">🪄 Start Translating Baton</button>
+
+<script>
+let video = document.getElementById('videoPlayer');
+let videoInput = document.getElementById('videoInput');
+let batonBtn = document.getElementById('batonBtn');
+let voiceSelect = document.getElementById('voiceSelect');
+
+let synth = window.speechSynthesis;
+let voices = [];
+let recognition;
+let recognizing = false;
+
+// Load voices
+function loadVoices() {
+    voices = synth.getVoices();
+    voiceSelect.innerHTML = '';
+    voices.forEach((v, i) => {
+        let option = document.createElement('option');
+        option.value = i;
+        option.text = `${v.name} (${v.lang})`;
+        voiceSelect.appendChild(option);
+    });
+}
+loadVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) {
+    speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+// Load video from local file
+videoInput.addEventListener('change', function() {
+    const file = this.files[0];
+    if(file) video.src = URL.createObjectURL(file);
+});
+
+// Translating baton
+batonBtn.addEventListener('click', () => {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        alert("Your browser does not support speech recognition.");
+        return;
+    }
+
+    if(!recognizing) {
+        recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US'; // original video language
+        recognition.start();
+        recognizing = true;
+        batonBtn.innerText = "🛑 Stop Translating Baton";
+
+        recognition.onresult = (event) => {
+            let transcript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                transcript += event.results[i][0].transcript;
+            }
+
+            // Simulated translation (replace with real API for offline AI translation if available)
+            let translated = transcript + " (translated)";
+
+            // Speak translation
+            let utter = new SpeechSynthesisUtterance(translated);
+            utter.voice = voices[voiceSelect.value] || voices[0];
+            synth.speak(utter);
+        };
+
+        recognition.onerror = (e) => console.error(e);
+        recognition.onend = () => {
+            recognizing = false;
+            batonBtn.innerText = "🪄 Start Translating Baton";
+        };
+
+        // Auto-play video when baton starts
+        if(video.src) video.play();
+    } else {
+        recognition.stop();
+        recognizing = false;
+        batonBtn.innerText = "🪄 Start Translating Baton";
+    }
+});
+</script>
+
+</body>
+</html>
